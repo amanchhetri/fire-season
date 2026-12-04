@@ -18,7 +18,7 @@ const FIRST_YEAR = 2012;
 const CACHE = '.cache';
 const OUT = join('public', 'data');
 const SPILL_ONLY_MAX = 1000;
-const USER_AGENT = 'india-fires-data-builder/1.0';
+const USER_AGENT = 'fire-season-data-builder/1.0';
 const SOURCE = 'NASA FIRMS, VIIRS 375 m active fire detections (Suomi NPP), yearly country files';
 
 const urlFor = (year: number) =>

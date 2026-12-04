@@ -41,7 +41,7 @@ const isCountryLabel = (l: Layer) =>
   l.type === 'symbol' && (l.id.includes('country') || JSON.stringify(l.filter ?? '').includes('"country"'));
 
 async function main() {
-  const res = await fetch(SOURCE, { headers: { 'User-Agent': 'india-fires-basemap-builder/1.0' } });
+  const res = await fetch(SOURCE, { headers: { 'User-Agent': 'fire-season-basemap-builder/1.0' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const style = (await res.json()) as Style;
 
