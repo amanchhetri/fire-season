@@ -23,15 +23,17 @@ export const EXTENSIONS = [FILTER];
 
 /**
  * Ember ramp over the intensity byte. Low bytes (about 1 MW sits at byte 21)
- * stay a visible deep red; high bytes go pale gold instead of white, so the
- * additive blend glows in dense areas without flattening to a blob.
+ * stay a visible deep red on their own. Blue is kept near zero below the top
+ * stop, so where thousands of points stack under the additive blend the sum
+ * climbs red, orange, gold and only reaches white in the very hottest
+ * clusters, instead of flattening the country into a white blob.
  */
 const STOPS: Array<[number, [number, number, number, number]]> = [
-  [0, [170, 34, 18, 90]],
-  [40, [210, 56, 20, 105]],
-  [110, [245, 110, 28, 130]],
-  [180, [255, 170, 60, 160]],
-  [255, [255, 228, 160, 200]],
+  [0, [210, 26, 4, 80]],
+  [40, [230, 38, 6, 88]],
+  [110, [248, 70, 10, 104]],
+  [180, [255, 118, 24, 132]],
+  [255, [255, 180, 80, 170]],
 ];
 
 export function rampColor(byte: number): [number, number, number, number] {
@@ -110,6 +112,20 @@ export function fireLayerProps(buffers: YearBuffers, slotRange: YearSlotRange, f
     pickable: true,
     parameters: ADDITIVE,
   };
+}
+
+/**
+ * Layer opacity from how densely the shown detections stack on screen.
+ * Across the whole country two years put hundreds of points on one pixel,
+ * which the additive blend would burn to white; a two-week window or a
+ * zoomed-in region has few enough that single 1 MW points need full
+ * strength. Density is detections shown per screen area at this zoom
+ * (normalised to a million at zoom 4.5), softened slightly by the power.
+ */
+export function opacityFor(zoom: number, shown: number): number {
+  const density = (shown / 1e6) * 4 ** (4.5 - zoom);
+  if (density <= 0) return 1;
+  return Math.min(1, Math.max(0.04, 0.2 / density ** 0.85));
 }
 
 /** Point radius in pixels for a map zoom: 1 px across the country, growing gently when zoomed in. */

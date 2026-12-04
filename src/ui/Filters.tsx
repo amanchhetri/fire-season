@@ -8,7 +8,11 @@ const TOGGLES: Array<{ key: ToggleKey; label: string; hint: string }> = [
   { key: 'showDay', label: 'Day', hint: 'Early-afternoon satellite pass' },
   { key: 'showNight', label: 'Night', hint: 'After-midnight satellite pass' },
   { key: 'showVegetation', label: 'Fires', hint: 'Presumed vegetation fires: forests, crops, scrub' },
-  { key: 'showOther', label: 'Industry', hint: 'Static hot sources such as flares and furnaces, plus volcano and offshore' },
+  {
+    key: 'showOther',
+    label: 'Industry',
+    hint: 'Static hot sources such as flares and furnaces, plus volcano and offshore',
+  },
 ];
 
 const mw = (byte: number) => (byte === 0 ? '0 MW' : formatMw(decodeIntensity(byte)));
@@ -25,9 +29,10 @@ export default function Filters() {
       <legend>Filters</legend>
       <div className="intensity">
         <span className="intensity-label" id="intensity-label">
-          Intensity <span className="num">{mw(lo)}</span> to <span className="num">{hi === 255 ? `${mw(hi)}+` : mw(hi)}</span>
+          Intensity <span className="num">{mw(lo)}</span> to{' '}
+          <span className="num">{hi === 255 ? `${mw(hi)}+` : mw(hi)}</span>
         </span>
-        <div className="dual-range">
+        <div className="dual-range" style={{ '--lo': lo / 255, '--hi': hi / 255 } as React.CSSProperties}>
           <input
             type="range"
             min={0}

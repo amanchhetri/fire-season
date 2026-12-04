@@ -5,7 +5,7 @@ import { dailySeries } from '../state/counts';
 import { SPEEDS, useFires } from '../state/store';
 import { axisDate, type Axis, type TimeMode } from '../state/timeline';
 
-const COLORS = { bar: '#e0662a', barDim: '#5a2a16', grid: '#24262b', label: '#8b8f96', yearRule: '#3a3d43' };
+const COLORS = { bar: '#e8662a', grid: '#2a3340', label: '#959cab', yearRule: '#323c4b' };
 
 function fmtDate(axis: Axis, day: number): string {
   const d = axisDate(axis, day);
@@ -48,7 +48,7 @@ function draw(canvas: HTMLCanvasElement, axis: Axis, series: Uint32Array) {
     ctx.fillRect(d * dx, plotH - bh, Math.max(1, dx), bh);
   }
 
-  ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.font = '600 11px "Public Sans", system-ui, sans-serif';
   ctx.textBaseline = 'top';
   for (const year of axis.years) {
     const x0 = axis.offsetOf(year) * dx;
@@ -88,6 +88,8 @@ export default function Timeline() {
     if (!canvas) return;
     const redraw = () => draw(canvas, axis, series);
     redraw();
+    // Year labels use the web font; draw again once it has arrived.
+    void document.fonts?.ready.then(redraw);
     const ro = new ResizeObserver(redraw);
     ro.observe(canvas);
     return () => ro.disconnect();

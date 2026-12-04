@@ -1,5 +1,5 @@
 import type { YearBuffers } from '../../src/data/decode';
-import { FireFilterExtension, fireLayerProps } from '../../src/map/layers';
+import { FireFilterExtension, fireLayerProps, opacityFor, rampColor } from '../../src/map/layers';
 import { activeCategories, DEFAULT_FILTERS, type Filters } from '../../src/state/filters';
 
 const buffers: YearBuffers = {
@@ -66,5 +66,22 @@ describe('FireFilterExtension', () => {
     const ext = new FireFilterExtension();
     const key = (ext as unknown as { _getCategoryKey(c: number, ch: number): number })._getCategoryKey;
     expect([3, 1, 0, 2].map((c) => key.call({ state: { categoryMap: [{}] } }, c, 0))).toEqual([3, 1, 0, 2]);
+  });
+});
+
+describe('ember ramp and density opacity', () => {
+  it('keeps blue low so stacked points glow orange rather than white', () => {
+    for (const b of [0, 21, 110, 180]) {
+      const [r, , bl] = rampColor(b);
+      expect(bl).toBeLessThan(r / 8);
+    }
+  });
+
+  it('draws sparse views at full strength and dense ones fainter', () => {
+    expect(opacityFor(6.5, 65_000)).toBe(1); // a zoomed-in season
+    expect(opacityFor(4.4, 40_000)).toBe(1); // a two-week window over the whole country
+    expect(opacityFor(4.4, 1_200_000)).toBeLessThan(0.2); // two whole years over the whole country
+    expect(opacityFor(4.4, 8_000_000)).toBeGreaterThan(0); // never vanishes
+    expect(opacityFor(4.4, 0)).toBe(1);
   });
 });

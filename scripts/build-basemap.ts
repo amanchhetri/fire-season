@@ -26,7 +26,7 @@ const NOISE = /^(building|aeroway|road_oneway|railway|road_area_pier|road_pier|h
 
 /** Night-from-orbit palette: near-black land, a slightly cooler sea. */
 const PAINT: Record<string, Record<string, unknown>> = {
-  background: { 'background-color': '#07080a' },
+  background: { 'background-color': '#05070c' },
   water: { 'fill-color': '#0a0e14' },
   waterway: { 'line-color': '#0c121a' },
   landcover_wood: { 'fill-color': '#090b0c', 'fill-opacity': 0.6 },

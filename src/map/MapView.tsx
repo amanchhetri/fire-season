@@ -4,11 +4,12 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { pointsShown } from '../state/counts';
 import { slotRanges } from '../state/timeline';
 import { readyBuffers, useFires } from '../state/store';
 import { describePoint, type PointDescription } from './hover';
 import { INDIA_BOUNDS, registerMap } from './camera';
-import { fireLayerProps, radiusForZoom } from './layers';
+import { fireLayerProps, opacityFor, radiusForZoom } from './layers';
 
 // MapLibre 6 finds its worker next to its own module, which Vite moves; point at it explicitly.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -25,6 +26,8 @@ export default function MapView() {
   const axis = useFires((s) => s.axis);
   const time = useFires((s) => s.time);
   const filters = useFires((s) => s.filters);
+  const manifest = useFires((s) => s.manifest);
+  const shown = useMemo(() => (manifest ? pointsShown(manifest, axis, time, filters) : 0), [manifest, axis, time, filters]);
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -64,12 +67,13 @@ export default function MapView() {
 
   useEffect(() => {
     const radiusScale = radiusForZoom(zoom);
+    const opacity = opacityFor(zoom, shown);
     const ranges = slotRanges(axis, time);
     const layers = buffers.map(
-      (b) => new ScatterplotLayer({ ...fireLayerProps(b, ranges.get(b.year) ?? null, filters), radiusScale }),
+      (b) => new ScatterplotLayer({ ...fireLayerProps(b, ranges.get(b.year) ?? null, filters), radiusScale, opacity }),
     );
     overlayRef.current?.setProps({ layers });
-  }, [buffers, axis, time, filters, zoom]);
+  }, [buffers, axis, time, filters, zoom, shown]);
 
   return (
     <div className="map" ref={container}>
