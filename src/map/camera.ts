@@ -34,3 +34,26 @@ export function moveTo(view: CameraView): void {
   if (jump) map.jumpTo(target);
   else map.flyTo({ ...target, duration: 1600, essential: false });
 }
+
+/** Pitch and bearing for the time-as-height view: tilted enough to read the stack, turned a little to show depth. */
+export const TILT = { pitch: 55, bearing: -18 };
+
+/**
+ * Tilts the camera into the time-as-height view and lets the visitor rotate
+ * and pitch it, or flattens it back and locks rotation. Jumps under reduced motion.
+ */
+export function setTilt(lifted: boolean): void {
+  if (!map) return;
+  const target = lifted ? TILT : { pitch: 0, bearing: 0 };
+  if (lifted) {
+    map.dragRotate.enable();
+    map.touchPitch.enable();
+    map.touchZoomRotate.enableRotation();
+  } else {
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+  }
+  if (prefersReducedMotion()) map.jumpTo(target);
+  else map.easeTo({ ...target, duration: 1200, essential: false });
+}

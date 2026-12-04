@@ -16,6 +16,7 @@
   --ember-deep: #3d1709;
   --ember-glow: rgba(255, 138, 61, 0.14);
   --moon: #9cc3ff;
+  --cool: #3d9bff;
   --fault: #ff6b5a;
   --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --text: 'Public Sans', system-ui, sans-serif;
@@ -318,6 +319,91 @@ legend {
 .speeds [aria-pressed='true'] {
   background: var(--ember-deep);
   border-color: var(--ember);
+}
+
+/* View: time as height, compare two years */
+.view {
+  display: grid;
+  gap: 10px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.compare-pick {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.compare-pick select {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--night-raised);
+  color: var(--ink);
+  font: 700 17px/1 var(--display);
+}
+.compare-a select {
+  border-color: var(--ember);
+}
+.compare-b select {
+  border-color: var(--cool);
+}
+.compare-status {
+  grid-column: 2;
+  min-height: 1em;
+  font-size: 11px;
+  color: var(--dim);
+}
+.compare-status:empty {
+  display: none;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ember);
+}
+.compare-b .swatch {
+  background: var(--cool);
+}
+.swatch.both {
+  background: #fff;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.compare-key {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+.readout .pair {
+  grid-column: 1 / -1;
+}
+.pair dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  font: 600 13px var(--text);
+}
+.pair .num {
+  font: 700 22px/1 var(--display);
+}
+.pair-a .num {
+  color: var(--ember);
+}
+.pair-b .num {
+  color: var(--cool);
+}
+.pair-change {
+  flex-basis: 100%;
+  color: var(--ink);
 }
 
 .years ul {

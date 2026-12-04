@@ -61,35 +61,55 @@ const STOPS: Array<[number, [number, number, number, number]]> = [
   [255, [255, 180, 40, 170]],
 ];
 
-export function rampColor(byte: number): [number, number, number, number] {
-  for (let i = 1; i < STOPS.length; i++) {
-    const [b1, c1] = STOPS[i];
+/**
+ * Cool ramp for the second year when comparing: blue-led with little red, so
+ * on its own it reads blue to cyan, and where both years burned the additive
+ * sum of ember and cool turns white.
+ */
+const COOL_STOPS: Array<[number, [number, number, number, number]]> = [
+  [0, [0, 70, 220, 80]],
+  [110, [10, 130, 255, 104]],
+  [255, [70, 215, 255, 170]],
+];
+
+type Rgba = [number, number, number, number];
+
+function interpolate(stops: Array<[number, Rgba]>, byte: number): Rgba {
+  for (let i = 1; i < stops.length; i++) {
+    const [b1, c1] = stops[i];
     if (byte <= b1) {
-      const [b0, c0] = STOPS[i - 1];
+      const [b0, c0] = stops[i - 1];
       const t = (byte - b0) / (b1 - b0);
-      return c0.map((v, k) => Math.round(v + (c1[k] - v) * t)) as [number, number, number, number];
+      return c0.map((v, k) => Math.round(v + (c1[k] - v) * t)) as Rgba;
     }
   }
-  return STOPS[STOPS.length - 1][1];
+  return stops[stops.length - 1][1];
 }
 
-const LUT = (() => {
+export const rampColor = (byte: number): Rgba => interpolate(STOPS, byte);
+export const coolColor = (byte: number): Rgba => interpolate(COOL_STOPS, byte);
+
+export type Palette = 'ember' | 'cool';
+
+const lutOf = (color: (byte: number) => Rgba) => {
   const lut = new Uint8Array(256 * 4);
-  for (let b = 0; b < 256; b++) lut.set(rampColor(b), b * 4);
+  for (let b = 0; b < 256; b++) lut.set(color(b), b * 4);
   return lut;
-})();
+};
+const LUTS: Record<Palette, Uint8Array> = { ember: lutOf(rampColor), cool: lutOf(coolColor) };
 
 type BinaryData = {
   length: number;
   attributes: Record<string, { value: ArrayBufferView; size: number; type?: string; normalized?: boolean }>;
 };
 
-/** One data object per year, built once; filter changes never rebuild arrays. */
-const dataCache = new WeakMap<YearBuffers, BinaryData>();
+/** One data object per year and palette, built once; filter changes never rebuild arrays. */
+const dataCache: Record<Palette, WeakMap<YearBuffers, BinaryData>> = { ember: new WeakMap(), cool: new WeakMap() };
 
-function dataFor(buffers: YearBuffers): BinaryData {
-  let data = dataCache.get(buffers);
+function dataFor(buffers: YearBuffers, palette: Palette): BinaryData {
+  let data = dataCache[palette].get(buffers);
   if (data) return data;
+  const LUT = LUTS[palette];
   const colors = new Uint8Array(buffers.length * 4);
   for (let i = 0; i < buffers.length; i++) {
     const b = buffers.filterValues[2 * i + 1];
@@ -98,13 +118,13 @@ function dataFor(buffers: YearBuffers): BinaryData {
   data = {
     length: buffers.length,
     attributes: {
-      getPosition: { value: buffers.positions, size: 2 },
+      getPosition: { value: buffers.positions, size: 3 },
       getFilterValue: { value: buffers.filterValues, size: 2 },
       getFilterCategory: { value: buffers.categories, size: 1, type: 'uint8' },
       getFillColor: { value: colors, size: 4, type: 'unorm8', normalized: true },
     },
   };
-  dataCache.set(buffers, data);
+  dataCache[palette].set(buffers, data);
   return data;
 }
 
@@ -119,12 +139,15 @@ const ADDITIVE = {
   depthCompare: 'always',
 } as const;
 
-/** Props for one year's ScatterplotLayer. */
-export function fireLayerProps(buffers: YearBuffers, slotRange: YearSlotRange, filters: Filters): object {
+export type LayerOptions = { palette?: Palette; modelMatrix?: number[] };
+
+/** Props for one year's ScatterplotLayer. modelMatrix lifts the slot (z) into height; see height.ts. */
+export function fireLayerProps(buffers: YearBuffers, slotRange: YearSlotRange, filters: Filters, opts: LayerOptions = {}): object {
   const categories = activeCategories(filters);
   return {
     id: `fires-${buffers.year}`,
-    data: dataFor(buffers),
+    data: dataFor(buffers, opts.palette ?? 'ember'),
+    modelMatrix: opts.modelMatrix ?? null,
     extensions: EXTENSIONS,
     filterRange: [slotRange ?? [-1, -1], filters.intensity],
     filterCategories: categories,

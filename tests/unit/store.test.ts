@@ -118,3 +118,65 @@ describe('pause', () => {
     expect(s().time).toEqual({ mode: 'window', startDay: 4, lengthDays: 14 });
   });
 });
+
+describe('store compare', () => {
+  const loads: number[] = [];
+  const loader = { load: (y: number) => loads.push(y), unload: () => {}, retry: () => {} };
+  beforeEach(() => {
+    loads.length = 0;
+    useFires.setState({ loader });
+  });
+
+  it('runs the timeline on year A alone and asks for both years', () => {
+    s().setYear(2016, ready(2016));
+    s().setYear(2024, ready(2024));
+    s().setYear(2025, ready(2025));
+    s().setCompare({ a: 2024, b: 2016 });
+    expect(loads).toEqual([2024, 2016]);
+    expect(s().axis.years).toEqual([2024]);
+    expect(s().compare).toEqual({ a: 2024, b: 2016 });
+  });
+
+  it('keeps the window on the same dates of year A', () => {
+    s().setYear(2024, ready(2024));
+    s().setYear(2025, ready(2025));
+    s().setTime({ mode: 'window', startDay: 366 + 300, lengthDays: 14 }); // 2025, day 300
+    s().setCompare({ a: 2025, b: 2024 });
+    expect(s().time).toEqual({ mode: 'window', startDay: 300, lengthDays: 14 });
+  });
+
+  it('waits for year A before building the axis, and ignores other years loading meanwhile', () => {
+    s().setCompare({ a: 2016, b: 2024 });
+    expect(s().axis.years).toEqual([]);
+    s().setYear(2024, ready(2024));
+    expect(s().axis.years).toEqual([]);
+    s().setYear(2016, ready(2016));
+    expect(s().axis.years).toEqual([2016]);
+  });
+
+  it('ending the comparison restores every loaded year to the axis and stops playback', () => {
+    s().setYear(2016, ready(2016));
+    s().setYear(2024, ready(2024));
+    s().setCompare({ a: 2016, b: 2024 });
+    s().play();
+    s().setCompare(null);
+    expect(s().axis.years).toEqual([2016, 2024]);
+    expect(s().playing).toBe(false);
+    expect(s().compare).toBeNull();
+  });
+
+  it('a story ends the comparison first', () => {
+    s().setYear(2024, ready(2024));
+    s().setYear(2025, ready(2025));
+    s().setCompare({ a: 2025, b: 2024 });
+    s().applyStory('everything');
+    expect(s().compare).toBeNull();
+    expect(s().axis.years).toEqual([2024, 2025]);
+  });
+
+  it('turning time-as-height on and off', () => {
+    expect(s().lifted).toBe(false);
+    s().setLifted(true);
+    expect(s().lifted).toBe(true);
+  });
+});

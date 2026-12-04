@@ -28,6 +28,14 @@ export function clampWindow(axis: Axis, w: TimeMode): TimeMode {
   return { mode: 'window', startDay, lengthDays };
 }
 
+/**
+ * Year A's window carried onto another single-year axis (year B when
+ * comparing): the same days of the year, slid back if it runs past B's end.
+ */
+export function alignedMode(axisB: Axis, mode: TimeMode): TimeMode {
+  return clampWindow(axisB, mode);
+}
+
 /** The slot range each loaded year should draw for this mode. */
 export function slotRanges(axis: Axis, mode: TimeMode): Map<number, YearSlotRange> {
   const out = new Map<number, YearSlotRange>();

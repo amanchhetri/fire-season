@@ -3,9 +3,9 @@ import { daysInYear, dateToDayIndex } from '../data/time';
 import { MONTHS } from '../map/hover';
 import { dailySeries } from '../state/counts';
 import { SPEEDS, useFires } from '../state/store';
-import { axisDate, inMonsoon, type Axis, type TimeMode } from '../state/timeline';
+import { axisDate, inMonsoon, makeAxis, type Axis, type TimeMode } from '../state/timeline';
 
-const COLORS = { bar: '#e8662a', grid: '#2a3340', label: '#959cab', yearRule: '#323c4b' };
+const COLORS = { bar: '#e8662a', barB: 'rgba(40, 140, 255, 0.75)', grid: '#2a3340', label: '#959cab', yearRule: '#323c4b' };
 
 function fmtDate(axis: Axis, day: number): string {
   const d = axisDate(axis, day);
@@ -22,7 +22,8 @@ function windowLabel(axis: Axis, time: TimeMode): string {
   return `${fmtDate(axis, time.startDay)} to ${fmtDate(axis, time.startDay + time.lengthDays - 1)}`;
 }
 
-function draw(canvas: HTMLCanvasElement, axis: Axis, series: Uint32Array) {
+/** seriesB: year B's days when comparing, drawn as a blue outline over year A's bars. */
+function draw(canvas: HTMLCanvasElement, axis: Axis, series: Uint32Array, seriesB: Uint32Array | null) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -38,6 +39,7 @@ function draw(canvas: HTMLCanvasElement, axis: Axis, series: Uint32Array) {
   const plotH = h - labelH;
   let max = 1;
   for (const v of series) if (v > max) max = v;
+  if (seriesB) for (const v of seriesB) if (v > max) max = v;
   const dx = w / axis.totalDays;
 
   // Bars on a square-root scale so the quiet monsoon months stay readable next to the March peak.
@@ -46,6 +48,19 @@ function draw(canvas: HTMLCanvasElement, axis: Axis, series: Uint32Array) {
     if (!series[d]) continue;
     const bh = Math.max(1, Math.sqrt(series[d] / max) * (plotH - 4));
     ctx.fillRect(d * dx, plotH - bh, Math.max(1, dx), bh);
+  }
+  if (seriesB) {
+    // Year B as a step line on the same square-root scale.
+    ctx.strokeStyle = COLORS.barB;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let d = 0; d < Math.min(seriesB.length, axis.totalDays); d++) {
+      const y = plotH - Math.sqrt(seriesB[d] / max) * (plotH - 4);
+      if (d === 0) ctx.moveTo(0, y);
+      else ctx.lineTo(d * dx, y);
+      ctx.lineTo((d + 1) * dx, y);
+    }
+    ctx.stroke();
   }
 
   ctx.font = '600 11px "Public Sans", system-ui, sans-serif';
@@ -80,20 +95,25 @@ export default function Timeline() {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const compare = useFires((s) => s.compare);
   const series = useMemo(() => (manifest ? dailySeries(manifest, axis, filters) : new Uint32Array()), [manifest, axis, filters]);
+  const seriesB = useMemo(
+    () => (manifest && compare ? dailySeries(manifest, makeAxis([compare.b]), filters) : null),
+    [manifest, compare, filters],
+  );
 
   // Redraw on data or size change; the window itself is a DOM overlay, so playback never redraws the canvas.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const redraw = () => draw(canvas, axis, series);
+    const redraw = () => draw(canvas, axis, series, seriesB);
     redraw();
     // Year labels use the web font; draw again once it has arrived.
     void document.fonts?.ready.then(redraw);
     const ro = new ResizeObserver(redraw);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [axis, series]);
+  }, [axis, series, seriesB]);
 
   // Playback: advance by speed × elapsed time each animation frame.
   useEffect(() => {
@@ -152,7 +172,7 @@ export default function Timeline() {
     time.mode === 'window' && axis.totalDays > 0
       ? { left: `${(time.startDay / axis.totalDays) * 100}%`, width: `${(time.lengthDays / axis.totalDays) * 100}%` }
       : undefined;
-  const label = windowLabel(axis, time);
+  const label = compare && axis.totalDays > 0 ? `${windowLabel(axis, time)}, against the same days of ${compare.b}` : windowLabel(axis, time);
 
   return (
     <section className="timeline" aria-label="Timeline">

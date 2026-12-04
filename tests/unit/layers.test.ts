@@ -1,12 +1,12 @@
 import { encodeIntensity } from '../../src/data/codec';
 import type { YearBuffers } from '../../src/data/decode';
-import { effectiveAlpha, FireFilterExtension, fireLayerProps, MIN_POINT_ALPHA, opacityFor, rampColor } from '../../src/map/layers';
+import { coolColor, effectiveAlpha, FireFilterExtension, fireLayerProps, MIN_POINT_ALPHA, opacityFor, rampColor } from '../../src/map/layers';
 import { activeCategories, DEFAULT_FILTERS, type Filters } from '../../src/state/filters';
 
 const buffers: YearBuffers = {
   year: 2023,
   length: 3,
-  positions: new Float32Array([75, 30, 80, 20, 85, 25]),
+  positions: new Float32Array([75, 30, 10, 80, 20, 20, 85, 25, 30]),
   filterValues: new Float32Array([10, 5, 20, 100, 30, 250]),
   categories: new Uint8Array([0, 1, 3]),
   flags: new Uint8Array([0, 1, 7]),
@@ -25,7 +25,7 @@ describe('fireLayerProps', () => {
   it('feeds binary attributes of the right sizes', () => {
     const p = props([0, 100]);
     expect(p.data.length).toBe(3);
-    expect(p.data.attributes.getPosition).toMatchObject({ value: buffers.positions, size: 2 });
+    expect(p.data.attributes.getPosition).toMatchObject({ value: buffers.positions, size: 3 });
     expect(p.data.attributes.getFilterValue).toMatchObject({ value: buffers.filterValues, size: 2 });
     expect(p.data.attributes.getFilterCategory).toMatchObject({ value: buffers.categories, size: 1 });
   });
@@ -50,6 +50,30 @@ describe('fireLayerProps', () => {
       expect(b.data.attributes[k].value).toBe(a.data.attributes[k].value);
     }
     expect(b.data).toBe(a.data);
+  });
+
+  it('colours the compared year with the cool ramp, sharing positions and filter values', () => {
+    const ember = props([0, 100]);
+    const cool = fireLayerProps(buffers, [0, 100], DEFAULT_FILTERS, { palette: 'cool' }) as Props;
+    expect(cool.data).not.toBe(ember.data);
+    expect(cool.data.attributes.getPosition.value).toBe(ember.data.attributes.getPosition.value);
+    const c = cool.data.attributes.getFillColor.value;
+    expect(Array.from(c).slice(0, 4)).toEqual(coolColor(5));
+  });
+
+  it('passes the height matrix through', () => {
+    const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 0, 0, 7, 1];
+    expect((fireLayerProps(buffers, [0, 100], DEFAULT_FILTERS, { modelMatrix: m }) as { modelMatrix: number[] }).modelMatrix).toBe(m);
+  });
+});
+
+describe('cool ramp', () => {
+  it('is blue-led with little red, so where it overlaps the ember ramp the sum turns white', () => {
+    for (const b of [0, 21, 120, 255]) {
+      const [r, , bl] = coolColor(b);
+      expect(bl).toBeGreaterThan(r);
+      expect(r).toBeLessThan(80);
+    }
   });
 });
 

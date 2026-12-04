@@ -105,3 +105,45 @@ test('credits NASA and links to FIRMS', async ({ page }) => {
   const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
   expect(hrefs.some((h) => /earthdata\.nasa\.gov|firms\.modaps\.eosdis\.nasa\.gov/.test(h))).toBe(true);
 });
+
+test('time as height tilts the map without losing any detections', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open(page);
+  await waitForDefault(page);
+  const shown = await num(page, 'shown-count');
+  await page.getByTestId('lift').click();
+  await expect(page.getByTestId('lift')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('story-stubble').click();
+  await page.waitForTimeout(500);
+  await page.getByTestId('lift').click();
+  await expect(page.getByTestId('lift')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('story-everything').click();
+  expect(await num(page, 'shown-count')).toBe(shown);
+  expect(errors).toEqual([]);
+});
+
+test('compare lays two years over the same days and counts both', async ({ page }) => {
+  await open(page);
+  await waitForDefault(page);
+  const m = await manifest(page);
+  const points = (y: number) => m.years.find((e) => e.year === y)!.points;
+  const newest = m.years[m.years.length - 1].year;
+
+  await page.getByTestId('compare-toggle').click();
+  await expect(page.getByTestId(`year-chip-${newest}`)).toHaveCount(0);
+  await expect(page.getByTestId('compare-a')).toHaveValue(String(newest));
+  await expect(page.getByTestId('compare-b')).toHaveValue('2016');
+  await expect.poll(() => num(page, 'loaded-count'), { timeout: 30_000 }).toBe(points(newest) + points(2016));
+  await expect(page.getByTestId('compare-readout')).toContainText(String(newest));
+  await expect(page.getByTestId('compare-readout')).toContainText('2016');
+  await expect(page.getByTestId('window-label')).toContainText('against the same days of 2016');
+
+  // Picking A's year for B swaps them.
+  await page.getByTestId('compare-b').selectOption(String(newest));
+  await expect(page.getByTestId('compare-a')).toHaveValue('2016');
+
+  await page.getByTestId('compare-toggle').click();
+  await expect(page.getByTestId('compare-readout')).toHaveCount(0);
+  await expect(page.getByTestId(`year-chip-${newest}`)).toBeVisible();
+});

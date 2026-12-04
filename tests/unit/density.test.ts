@@ -9,7 +9,7 @@ function year(points: Array<[number, number]>): YearBuffers {
   return {
     year: 2024,
     length: n,
-    positions: new Float32Array(n * 2),
+    positions: new Float32Array(n * 3),
     filterValues: new Float32Array(points.flatMap(([, b], i) => [i, b])),
     categories: new Uint8Array(points.map(([c]) => c)),
     flags: new Uint8Array(n),

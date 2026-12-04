@@ -8,10 +8,12 @@ import Filters from './ui/Filters';
 import Readout from './ui/Readout';
 import Stories from './ui/Stories';
 import Timeline from './ui/Timeline';
+import ViewControls from './ui/ViewControls';
 import YearChips from './ui/YearChips';
 
 export default function App() {
   const manifestError = useFires((s) => s.manifestError);
+  const comparing = useFires((s) => s.compare !== null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   useEffect(() => {
@@ -51,7 +53,8 @@ export default function App() {
             </div>
             <div className="sheet-side">
               <Filters />
-              <YearChips />
+              <ViewControls />
+              {!comparing && <YearChips />}
               <footer className="credit">
                 <button type="button" className="about-open" onClick={() => setAboutOpen(true)}>
                   About the data

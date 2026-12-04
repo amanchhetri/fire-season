@@ -2,7 +2,7 @@ import type { Point } from '../../src/data/codec';
 import { categoryOf, type Manifest } from '../../src/data/manifest';
 import { buildYear } from '../../src/data/pipeline';
 import { slotsInYear, slotToDayIndex } from '../../src/data/time';
-import { dailySeries, pointsLoaded, pointsShown } from '../../src/state/counts';
+import { compareShown, dailySeries, pointsLoaded, pointsShown } from '../../src/state/counts';
 import { activeCategories, DEFAULT_FILTERS, type Filters } from '../../src/state/filters';
 import { makeAxis, type TimeMode } from '../../src/state/timeline';
 
@@ -85,5 +85,39 @@ describe('counts', () => {
     const s = dailySeries(manifest, axis, DEFAULT_FILTERS);
     expect(s.length).toBe(731);
     expect(s.reduce((a, b) => a + b, 0)).toBe(pointsShown(manifest, axis, { mode: 'all' }, DEFAULT_FILTERS));
+  });
+});
+
+describe('compareShown', () => {
+  const oneYear = (y: number, from: number, to: number) =>
+    pointsByYear.get(y)!.filter((p) => slotToDayIndex(p.slot) >= from && slotToDayIndex(p.slot) < to).length;
+
+  it('counts both years over the same days of the year', () => {
+    const a = makeAxis([2024]);
+    const mode: TimeMode = { mode: 'window', startDay: 280, lengthDays: 30 };
+    expect(compareShown(manifest, a, mode, DEFAULT_FILTERS, 2023)).toEqual({ a: oneYear(2024, 280, 310), b: oneYear(2023, 280, 310) });
+  });
+
+  it('clamps a window that runs past the shorter year', () => {
+    const a = makeAxis([2024]); // 366 days
+    const mode: TimeMode = { mode: 'window', startDay: 352, lengthDays: 14 };
+    // 2023 has 365 days, so its window slides back to days 351-364.
+    expect(compareShown(manifest, a, mode, DEFAULT_FILTERS, 2023).b).toBe(oneYear(2023, 351, 365));
+  });
+
+  it('counts whole years in all mode', () => {
+    expect(compareShown(manifest, makeAxis([2023]), { mode: 'all' }, DEFAULT_FILTERS, 2024)).toEqual({ a: 1000, b: 1000 });
+  });
+});
+
+describe('changeText', () => {
+  it('says the change plainly, with year A as the subject', async () => {
+    const { changeText } = await import('../../src/ui/format');
+    const y = { a: 2025, b: 2016 };
+    expect(changeText(38, 100, y)).toBe('62% fewer in 2025 than 2016');
+    expect(changeText(150, 100, y)).toBe('50% more in 2025 than 2016');
+    expect(changeText(100, 100, y)).toBe('About the same in both years');
+    expect(changeText(5, 0, y)).toBe('None in 2016');
+    expect(changeText(0, 0, y)).toBe('None in either year');
   });
 });

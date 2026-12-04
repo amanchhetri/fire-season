@@ -28,6 +28,10 @@ type FiresState = {
   /** Days per second. */
   speed: Speed;
   windowDays: number;
+  /** Two years overlaid on one day-of-year scale; the timeline runs on year A. */
+  compare: Compare | null;
+  /** Time drawn as height (the 3D view). */
+  lifted: boolean;
 
   setManifest(manifest: Manifest, loader: Loader): void;
   setManifestError(message: string): void;
@@ -44,12 +48,21 @@ type FiresState = {
   stepWindow(direction: 1 | -1): void;
   /** Applies a story's time and filters; returns the story for the camera, or null if unavailable. */
   applyStory(id: Story['id']): Story | null;
+  /** Starts, changes or (with null) ends a comparison; asks the loader for both years. */
+  setCompare(compare: Compare | null): void;
+  setLifted(lifted: boolean): void;
 };
+
+export type Compare = { a: number; b: number };
 
 const readyYears = (years: Record<number, YearState>) =>
   Object.entries(years)
     .filter(([, s]) => s.status === 'ready')
     .map(([y]) => Number(y));
+
+/** The years the timeline runs on: every ready year, or only year A while comparing. */
+const axisYears = (years: Record<number, YearState>, compare: Compare | null) =>
+  compare ? (years[compare.a]?.status === 'ready' ? [compare.a] : []) : readyYears(years);
 
 export const useFires = create<FiresState>()((set, get) => ({
   manifest: null,
@@ -62,6 +75,8 @@ export const useFires = create<FiresState>()((set, get) => ({
   playing: false,
   speed: 30,
   windowDays: 14,
+  compare: null,
+  lifted: false,
 
   setManifest: (manifest, loader) => set({ manifest, loader }),
   setManifestError: (manifestError) => set({ manifestError }),
@@ -69,7 +84,7 @@ export const useFires = create<FiresState>()((set, get) => ({
   setYear: (year, state) =>
     set((s) => {
       const years = { ...s.years, [year]: state };
-      const nextYears = readyYears(years);
+      const nextYears = axisYears(years, s.compare);
       if (nextYears.length === s.axis.years.length && nextYears.every((y) => s.axis.offsetOf(y) >= 0)) {
         return { years };
       }
@@ -116,13 +131,27 @@ export const useFires = create<FiresState>()((set, get) => ({
 
   applyStory: (id) => {
     const story = STORIES.find((st) => st.id === id);
-    const s = get();
     if (!story) return null;
+    if (get().compare) get().setCompare(null);
+    const s = get();
     const r = storyResult(story, s.axis, s.filters);
     if (!r) return null;
     set({ time: r.mode, filters: r.filters, playing: false });
     return story;
   },
+
+  setCompare: (compare) => {
+    if (compare) {
+      get().loader?.load(compare.a);
+      get().loader?.load(compare.b);
+    }
+    set((s) => {
+      const axis = makeAxis(axisYears(s.years, compare));
+      return { compare, axis, time: rebaseInfo(s.axis, axis, s.time).mode, playing: false };
+    });
+  },
+
+  setLifted: (lifted) => set({ lifted }),
 }));
 
 /** Ready years, ascending. */

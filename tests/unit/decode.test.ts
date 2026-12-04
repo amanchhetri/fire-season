@@ -12,13 +12,14 @@ const bin = encodePoints(points);
 const ab = () => bin.slice().buffer;
 
 describe('decodeYear', () => {
-  it('decodes positions, filter values, categories and flags', () => {
+  it('decodes positions (lon, lat, slot as height), filter values, categories and flags', () => {
     const b = decodeYear(2023, ab(), points.length);
     expect(b.year).toBe(2023);
     expect(b.length).toBe(4);
     points.forEach((p, i) => {
-      expect(Math.abs(b.positions[2 * i] - p.lon)).toBeLessThan(0.0005);
-      expect(Math.abs(b.positions[2 * i + 1] - p.lat)).toBeLessThan(0.0005);
+      expect(Math.abs(b.positions[3 * i] - p.lon)).toBeLessThan(0.0005);
+      expect(Math.abs(b.positions[3 * i + 1] - p.lat)).toBeLessThan(0.0005);
+      expect(b.positions[3 * i + 2]).toBe(p.slot);
       expect(b.filterValues[2 * i]).toBe(p.slot);
       expect(b.filterValues[2 * i + 1]).toBe(encodeIntensity(p.frp));
       expect(b.categories[i]).toBe(categoryOf(p.night, p.type));

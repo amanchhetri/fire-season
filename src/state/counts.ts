@@ -1,6 +1,6 @@
 import type { Manifest } from '../data/manifest';
 import { activeCategories, type Filters } from './filters';
-import type { Axis, TimeMode } from './timeline';
+import { alignedMode, makeAxis, type Axis, type TimeMode } from './timeline';
 
 export function pointsLoaded(manifest: Manifest, loadedYears: number[]): number {
   return manifest.years.reduce((n, y) => n + (loadedYears.includes(y.year) ? y.points : 0), 0);
@@ -30,4 +30,13 @@ export function pointsShown(manifest: Manifest, axis: Axis, mode: TimeMode, filt
   let n = 0;
   for (let d = from; d < to; d++) n += series[d];
   return n;
+}
+
+/** Shown counts for a comparison: year A on its own axis, year B over the same days of the year. */
+export function compareShown(manifest: Manifest, axisA: Axis, mode: TimeMode, filters: Filters, b: number): { a: number; b: number } {
+  const axisB = makeAxis([b]);
+  return {
+    a: pointsShown(manifest, axisA, mode, filters),
+    b: pointsShown(manifest, axisB, alignedMode(axisB, mode), filters),
+  };
 }

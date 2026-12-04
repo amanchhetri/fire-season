@@ -10,6 +10,11 @@ npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 ```
 
+## Two other views
+
+- **Time as height.** Each detection is lifted by its date: the start of what is shown sits on the ground and its end at the top, so fire seasons stack into layers you can turn and tilt (right-drag, or two fingers). The height is each point's slot, stored as its z; one model matrix per year scales it, so switching views never rebuilds the data.
+- **Compare two years.** Two years are laid over the same days of the year, the first in ember and the second in blue. Under the additive blend, places where both burned add up to white. The readout counts both years over the same days, and the timeline draws the second year as a line over the first.
+
 ## How the data is packed
 
 `npm run data` (`scripts/build-data.ts`) downloads NASA FIRMS' yearly India CSVs (VIIRS 375 m, Suomi NPP) into `.cache/`, validates each row, and writes one binary file per year plus `public/data/manifest.json`. The packed files are committed, so the site does not depend on NASA being reachable at build time. Re-running it on the same CSVs gives the same bytes.
