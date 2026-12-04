@@ -4,12 +4,11 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { slotsInYear } from '../data/time';
-import { DEFAULT_FILTERS } from '../state/filters';
+import { slotRanges } from '../state/timeline';
 import { readyBuffers, useFires } from '../state/store';
 import { describePoint, type PointDescription } from './hover';
-import { INDIA_BOUNDS } from './camera';
-import { fireLayerProps, radiusForZoom, type YearSlotRange } from './layers';
+import { INDIA_BOUNDS, registerMap } from './camera';
+import { fireLayerProps, radiusForZoom } from './layers';
 
 // MapLibre 6 finds its worker next to its own module, which Vite moves; point at it explicitly.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -23,6 +22,9 @@ export default function MapView() {
   const [hover, setHover] = useState<Hover>(null);
   const years = useFires((s) => s.years);
   const buffers = useMemo(() => readyBuffers(years), [years]);
+  const axis = useFires((s) => s.axis);
+  const time = useFires((s) => s.time);
+  const filters = useFires((s) => s.filters);
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -49,23 +51,25 @@ export default function MapView() {
     });
     map.addControl(overlay);
     overlayRef.current = overlay;
+    registerMap(map);
     const onZoom = () => setZoom(Math.round(map.getZoom() * 4) / 4);
     map.on('zoom', onZoom);
     onZoom();
     return () => {
       overlayRef.current = null;
+      registerMap(null);
       map.remove();
     };
   }, []);
 
   useEffect(() => {
     const radiusScale = radiusForZoom(zoom);
-    const layers = buffers.map((b) => {
-      const range: YearSlotRange = [0, slotsInYear(b.year) - 1];
-      return new ScatterplotLayer({ ...fireLayerProps(b, range, DEFAULT_FILTERS), radiusScale });
-    });
+    const ranges = slotRanges(axis, time);
+    const layers = buffers.map(
+      (b) => new ScatterplotLayer({ ...fireLayerProps(b, ranges.get(b.year) ?? null, filters), radiusScale }),
+    );
     overlayRef.current?.setProps({ layers });
-  }, [buffers, zoom]);
+  }, [buffers, axis, time, filters, zoom]);
 
   return (
     <div className="map" ref={container}>

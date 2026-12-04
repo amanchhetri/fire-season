@@ -21,8 +21,8 @@ type Layer = {
 };
 type Style = { layers: Layer[]; name?: string; [k: string]: unknown };
 
-/** Layers dropped for being noise under a dense point layer. */
-const NOISE = /^(building|aeroway|road_oneway|railway|road_area_pier|road_pier|highway_path|highway_minor|highway_name|landuse_residential)/;
+/** Layers dropped: noise under a dense point layer, and state labels (they name disputed regions on both sides of the line of control). */
+const NOISE = /^(building|aeroway|road_oneway|railway|road_area_pier|road_pier|highway_path|highway_minor|highway_name|landuse_residential|place_state)/;
 
 /** Night-from-orbit palette: near-black land, a slightly cooler sea. */
 const PAINT: Record<string, Record<string, unknown>> = {

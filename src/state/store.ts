@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import type { YearBuffers } from '../data/decode';
 import type { Loader } from '../data/loader';
 import type { Manifest } from '../data/manifest';
+import { DEFAULT_FILTERS, type Filters } from './filters';
+import { applyStory as storyResult, STORIES, type Story } from './stories';
+import { clampWindow, makeAxis, rebaseInfo, step, type Axis, type TimeMode } from './timeline';
 
 export type YearState =
   | { status: 'idle' }
@@ -9,24 +12,110 @@ export type YearState =
   | { status: 'ready'; buffers: YearBuffers }
   | { status: 'failed'; message: string };
 
+export const SPEEDS = [7, 30, 90] as const;
+export type Speed = (typeof SPEEDS)[number];
+
 type FiresState = {
   manifest: Manifest | null;
   manifestError: string | null;
   loader: Loader | null;
   years: Record<number, YearState>;
+  /** Ready years laid end to end. */
+  axis: Axis;
+  filters: Filters;
+  time: TimeMode;
+  playing: boolean;
+  /** Days per second. */
+  speed: Speed;
+  windowDays: number;
+
   setManifest(manifest: Manifest, loader: Loader): void;
   setManifestError(message: string): void;
   setYear(year: number, state: YearState): void;
+  setFilters(patch: Partial<Filters>): void;
+  setTime(mode: TimeMode): void;
+  play(): void;
+  pause(): void;
+  togglePlay(): void;
+  setSpeed(speed: Speed): void;
+  /** Move the window by `days` (playback); pauses at the end. */
+  advance(days: number): void;
+  /** Move the window by its own length, for the arrow keys. */
+  stepWindow(direction: 1 | -1): void;
+  /** Applies a story's time and filters; returns the story for the camera, or null if unavailable. */
+  applyStory(id: Story['id']): Story | null;
 };
 
-export const useFires = create<FiresState>()((set) => ({
+const readyYears = (years: Record<number, YearState>) =>
+  Object.entries(years)
+    .filter(([, s]) => s.status === 'ready')
+    .map(([y]) => Number(y));
+
+export const useFires = create<FiresState>()((set, get) => ({
   manifest: null,
   manifestError: null,
   loader: null,
   years: {},
+  axis: makeAxis([]),
+  filters: DEFAULT_FILTERS,
+  time: { mode: 'all' },
+  playing: false,
+  speed: 30,
+  windowDays: 14,
+
   setManifest: (manifest, loader) => set({ manifest, loader }),
   setManifestError: (manifestError) => set({ manifestError }),
-  setYear: (year, state) => set((s) => ({ years: { ...s.years, [year]: state } })),
+
+  setYear: (year, state) =>
+    set((s) => {
+      const years = { ...s.years, [year]: state };
+      const nextYears = readyYears(years);
+      if (nextYears.length === s.axis.years.length && nextYears.every((y) => s.axis.offsetOf(y) >= 0)) {
+        return { years };
+      }
+      const axis = makeAxis(nextYears);
+      const { mode, clamped } = rebaseInfo(s.axis, axis, s.time);
+      return { years, axis, time: mode, playing: s.playing && !clamped && mode.mode === 'window' };
+    }),
+
+  setFilters: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
+  setTime: (mode) => set((s) => ({ time: clampWindow(s.axis, mode) })),
+
+  play: () =>
+    set((s) => {
+      if (s.axis.totalDays === 0) return {};
+      let time = s.time;
+      const last = s.axis.years[s.axis.years.length - 1];
+      if (time.mode === 'all' || step(s.axis, time, 0).atEnd) {
+        time = clampWindow(s.axis, { mode: 'window', startDay: s.axis.offsetOf(last), lengthDays: s.windowDays });
+      }
+      return { time, playing: true };
+    }),
+  pause: () => set({ playing: false }),
+  togglePlay: () => (get().playing ? get().pause() : get().play()),
+  setSpeed: (speed) => set({ speed }),
+
+  advance: (days) =>
+    set((s) => {
+      const r = step(s.axis, s.time, days);
+      return { time: r.mode, playing: s.playing && !r.atEnd };
+    }),
+
+  stepWindow: (direction) =>
+    set((s) => {
+      if (s.time.mode !== 'window') return {};
+      return { time: step(s.axis, s.time, direction * s.time.lengthDays).mode };
+    }),
+
+  applyStory: (id) => {
+    const story = STORIES.find((st) => st.id === id);
+    const s = get();
+    if (!story) return null;
+    const r = storyResult(story, s.axis, s.filters);
+    if (!r) return null;
+    set({ time: r.mode, filters: r.filters, playing: false });
+    return story;
+  },
 }));
 
 /** Ready years, ascending. */
