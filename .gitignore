@@ -7,3 +7,6 @@ playwright-report
 *.tsbuildinfo
 *.local
 *.log
+
+.vercel
+.env*
