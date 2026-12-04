@@ -91,6 +91,12 @@ export const coolColor = (byte: number): Rgba => interpolate(COOL_STOPS, byte);
 
 export type Palette = 'ember' | 'cool';
 
+/** A ramp as a left-to-right CSS gradient over bytes 0 to 255, opaque, for the colour key. */
+export function rampGradient(palette: Palette): string {
+  const stops = palette === 'ember' ? STOPS : COOL_STOPS;
+  return `linear-gradient(90deg, ${stops.map(([b, [r, g, bl]]) => `rgb(${r}, ${g}, ${bl}) ${(b / 255) * 100}%`).join(', ')})`;
+}
+
 const lutOf = (color: (byte: number) => Rgba) => {
   const lut = new Uint8Array(256 * 4);
   for (let b = 0; b < 256; b++) lut.set(color(b), b * 4);

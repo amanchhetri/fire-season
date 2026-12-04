@@ -2,6 +2,7 @@ import { decodeIntensity } from '../data/codec';
 import { formatMw } from '../map/hover';
 import type { Filters as FilterState } from '../state/filters';
 import { useFires } from '../state/store';
+import ColorKey from './ColorKey';
 
 type ToggleKey = 'showDay' | 'showNight' | 'showVegetation' | 'showOther';
 const TOGGLES: Array<{ key: ToggleKey; label: string; hint: string }> = [
@@ -52,6 +53,7 @@ export default function Filters() {
             onChange={(e) => setRange([lo, Math.max(Number(e.target.value), lo)])}
           />
         </div>
+        <ColorKey />
       </div>
       <div className="toggles">
         {TOGGLES.map((t) => (

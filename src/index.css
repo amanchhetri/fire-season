@@ -321,6 +321,74 @@ legend {
   border-color: var(--ember);
 }
 
+/* Colour key, under the intensity slider and lined up with its track */
+.color-key {
+  display: grid;
+  gap: 4px;
+  margin-top: 2px;
+}
+.key-scale {
+  position: relative;
+  margin: 0 7px;
+}
+.key-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.key-out {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(5, 7, 12, 0.72);
+}
+.key-ticks {
+  position: relative;
+  display: block;
+  height: 16px;
+}
+.key-tick {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.key-tick::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 1px;
+  height: 3px;
+  background: var(--dim);
+}
+.key-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 7px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.key-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+.key-pair {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+}
+.key-year {
+  font: 700 15px/1 var(--display);
+}
+
 /* View: time as height, compare two years */
 .view {
   display: grid;

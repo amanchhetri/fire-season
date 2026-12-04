@@ -118,3 +118,17 @@ describe('ember ramp and density opacity', () => {
     expect(opacityFor(4.4, 0)).toBe(1);
   });
 });
+
+describe('rampGradient', () => {
+  it('draws each ramp as a CSS gradient through its own colours, fully opaque', async () => {
+    const { rampGradient } = await import('../../src/map/layers');
+    const ember = rampGradient('ember');
+    expect(ember.startsWith('linear-gradient(90deg, ')).toBe(true);
+    const [r, g, b] = rampColor(0);
+    expect(ember).toContain(`rgb(${r}, ${g}, ${b}) 0%`);
+    const [r2, g2, b2] = rampColor(255);
+    expect(ember).toContain(`rgb(${r2}, ${g2}, ${b2}) 100%`);
+    const [cr, cg, cb] = coolColor(255);
+    expect(rampGradient('cool')).toContain(`rgb(${cr}, ${cg}, ${cb}) 100%`);
+  });
+});

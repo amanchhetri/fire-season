@@ -73,9 +73,6 @@ export default function ViewControls() {
               </span>
             </label>
           ))}
-          <p className="compare-key">
-            <span className="swatch both" aria-hidden="true" /> Where both years burned, the colours add up to white.
-          </p>
         </div>
       )}
     </fieldset>
