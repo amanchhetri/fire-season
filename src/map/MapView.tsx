@@ -5,10 +5,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pointsShown } from '../state/counts';
+import { drawnEstimate, intensityHistogram } from '../state/density';
 import { slotRanges } from '../state/timeline';
 import { readyBuffers, useFires } from '../state/store';
 import { describePoint, type PointDescription } from './hover';
-import { INDIA_BOUNDS, registerMap } from './camera';
+import { COUNTRY_PADDING, INDIA_BOUNDS, registerMap } from './camera';
 import { fireLayerProps, opacityFor, radiusForZoom } from './layers';
 
 // MapLibre 6 finds its worker next to its own module, which Vite moves; point at it explicitly.
@@ -28,13 +29,19 @@ export default function MapView() {
   const filters = useFires((s) => s.filters);
   const manifest = useFires((s) => s.manifest);
   const shown = useMemo(() => (manifest ? pointsShown(manifest, axis, time, filters) : 0), [manifest, axis, time, filters]);
+  // The manifest count ignores intensity; scale it so a narrowed range (say 100 MW and up) draws bright.
+  // Build each year's intensity histogram as it arrives, not on the first slider move.
+  useEffect(() => {
+    for (const b of buffers) intensityHistogram(b);
+  }, [buffers]);
+  const drawn = useMemo(() => drawnEstimate(shown, buffers, filters), [shown, buffers, filters]);
 
   useEffect(() => {
     const map = new maplibregl.Map({
       container: container.current!,
       style: `${import.meta.env.BASE_URL}basemap.json`,
       bounds: INDIA_BOUNDS,
-      fitBoundsOptions: { padding: 24 },
+      fitBoundsOptions: { padding: COUNTRY_PADDING },
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -67,13 +74,13 @@ export default function MapView() {
 
   useEffect(() => {
     const radiusScale = radiusForZoom(zoom);
-    const opacity = opacityFor(zoom, shown);
+    const opacity = opacityFor(zoom, drawn);
     const ranges = slotRanges(axis, time);
     const layers = buffers.map(
       (b) => new ScatterplotLayer({ ...fireLayerProps(b, ranges.get(b.year) ?? null, filters), radiusScale, opacity }),
     );
     overlayRef.current?.setProps({ layers });
-  }, [buffers, axis, time, filters, zoom, shown]);
+  }, [buffers, axis, time, filters, zoom, drawn]);
 
   return (
     <div className="map" ref={container}>

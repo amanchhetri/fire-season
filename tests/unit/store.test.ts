@@ -107,3 +107,14 @@ describe('store timeline', () => {
     expect(s().time).toEqual({ mode: 'window', startDay: 6, lengthDays: 14 });
   });
 });
+
+describe('pause', () => {
+  it('snaps a playing window to a whole day', () => {
+    s().setYear(2024, ready(2024));
+    s().play();
+    s().advance(3.6);
+    s().pause();
+    expect(s().playing).toBe(false);
+    expect(s().time).toEqual({ mode: 'window', startDay: 4, lengthDays: 14 });
+  });
+});

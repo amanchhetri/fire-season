@@ -3,7 +3,7 @@ import { daysInYear, dateToDayIndex } from '../data/time';
 import { MONTHS } from '../map/hover';
 import { dailySeries } from '../state/counts';
 import { SPEEDS, useFires } from '../state/store';
-import { axisDate, type Axis, type TimeMode } from '../state/timeline';
+import { axisDate, inMonsoon, type Axis, type TimeMode } from '../state/timeline';
 
 const COLORS = { bar: '#e8662a', grid: '#2a3340', label: '#959cab', yearRule: '#323c4b' };
 
@@ -166,6 +166,12 @@ export default function Timeline() {
         </button>
         <p className="window-label" aria-live="polite" data-testid="window-label">
           {label}
+          {inMonsoon(axis, time) && (
+            <>
+              {' '}
+              <span className="monsoon-note">Monsoon: cloud hides most burning</span>
+            </>
+          )}
         </p>
         <div className="speeds" role="group" aria-label="Playback speed">
           {SPEEDS.map((s) => (

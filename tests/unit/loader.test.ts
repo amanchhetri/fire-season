@@ -1,5 +1,5 @@
 import type { YearBuffers } from '../../src/data/decode';
-import { createLoader, defaultYears } from '../../src/data/loader';
+import { createLoader, defaultYears, workerDecoder } from '../../src/data/loader';
 import type { Manifest, YearEntry } from '../../src/data/manifest';
 import type { YearState } from '../../src/state/store';
 
@@ -191,5 +191,62 @@ describe('createLoader', () => {
     const h = harness();
     h.loader.load(1999);
     expect(h.fetches).toHaveLength(0);
+  });
+});
+
+describe('workerDecoder', () => {
+  type Msg = { id: number; year: number };
+  class FakeWorker {
+    static all: FakeWorker[] = [];
+    onmessage: ((e: { data: unknown }) => void) | null = null;
+    onerror: ((e: { message: string; preventDefault(): void }) => void) | null = null;
+    posted: Msg[] = [];
+    terminated = false;
+    constructor() {
+      FakeWorker.all.push(this);
+    }
+    postMessage(m: Msg) {
+      this.posted.push(m);
+    }
+    terminate() {
+      this.terminated = true;
+    }
+  }
+
+  beforeEach(() => {
+    FakeWorker.all = [];
+    vi.stubGlobal('Worker', FakeWorker);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fails in-flight decodes when the worker errors, then decodes on a fresh worker', async () => {
+    const decode = workerDecoder();
+    const first = decode(2024, new ArrayBuffer(8), 1);
+    const w1 = FakeWorker.all[0];
+    w1.onerror!({ message: 'boom', preventDefault() {} });
+    await expect(first).rejects.toThrow('boom');
+    expect(w1.terminated).toBe(true);
+
+    const second = decode(2024, new ArrayBuffer(8), 1);
+    expect(FakeWorker.all).toHaveLength(2);
+    const w2 = FakeWorker.all[1];
+    const buffers = buffersFor(2024);
+    w2.onmessage!({ data: { id: w2.posted[0].id, ok: true, buffers } });
+    await expect(second).resolves.toBe(buffers);
+  });
+
+  it('a worker error turns a loading year into failed, so its chip offers Retry', async () => {
+    const decode = workerDecoder();
+    const states: YearState[] = [];
+    const loader = createLoader({
+      manifest: manifestOf([1], 2024),
+      fetchBin: async () => new ArrayBuffer(8),
+      decode,
+      onChange: (_y, st) => states.push(st),
+    });
+    loader.load(2024);
+    await vi.waitFor(() => expect(FakeWorker.all).toHaveLength(1));
+    FakeWorker.all[0].onerror!({ message: '', preventDefault() {} });
+    await vi.waitFor(() => expect(states.at(-1)?.status).toBe('failed'));
   });
 });

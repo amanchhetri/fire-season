@@ -4,7 +4,16 @@ import type { Manifest } from './manifest';
 
 const DATA_BASE = `${import.meta.env.BASE_URL}data/`;
 
-export const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
+/**
+ * A narrow window, or a touch screen whose smaller side is phone-sized, so a
+ * phone held sideways still counts. A short desktop window does not.
+ */
+export const isPhone = () => {
+  if (typeof matchMedia !== 'function') return false;
+  if (matchMedia('(max-width: 640px)').matches) return true;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  return coarse && Math.min(window.innerWidth, window.innerHeight) <= 640;
+};
 
 let started = false;
 

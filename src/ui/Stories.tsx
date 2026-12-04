@@ -2,7 +2,8 @@ import { moveTo } from '../map/camera';
 import { applyStory, STORIES } from '../state/stories';
 import { useFires } from '../state/store';
 
-export default function Stories() {
+/** `onPick` runs after a story is applied; the phone layout uses it to close the controls sheet. */
+export default function Stories({ onPick }: { onPick?: () => void }) {
   const axis = useFires((s) => s.axis);
   const filters = useFires((s) => s.filters);
   const apply = useFires((s) => s.applyStory);
@@ -22,6 +23,7 @@ export default function Stories() {
             onClick={() => {
               const s = apply(story.id);
               if (s) moveTo(s.view);
+              onPick?.();
             }}
           >
             <span className="story-label">{story.label}</span>

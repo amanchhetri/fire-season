@@ -3,7 +3,8 @@
  *
  * Borders in India are legally and politically sensitive, so every layer drawn
  * from the `boundary` source layer and every country label is removed. The
- * fire points outline the country on their own. City and state labels stay.
+ * fire points outline the country on their own. State labels are removed too;
+ * only labels for cities, towns and smaller places, and water names, stay.
  *
  * Run: npx tsx scripts/build-basemap.ts
  */

@@ -18,7 +18,7 @@ describe('describePoint', () => {
     expect(d.date).toBe('29 Feb 2024');
     expect(d.time).toBe('05:30–06:00 IST');
     expect(d.intensity).toMatch(/^4[0-4] MW$/);
-    expect(d.type).toBe('Vegetation fire');
+    expect(d.type).toBe('Presumed vegetation fire');
     expect(d.confidence).toBe('High');
     expect(d.pass).toBe('Night');
   });

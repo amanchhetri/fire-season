@@ -91,7 +91,14 @@ export const useFires = create<FiresState>()((set, get) => ({
       }
       return { time, playing: true };
     }),
-  pause: () => set({ playing: false }),
+  // Playback leaves the window on a fractional day; snap it to a whole IST day so
+  // "Shown" (whole days from the manifest) matches the map (half-hour slots).
+  pause: () =>
+    set((s) =>
+      s.time.mode === 'window'
+        ? { playing: false, time: clampWindow(s.axis, { ...s.time, startDay: Math.round(s.time.startDay) }) }
+        : { playing: false },
+    ),
   togglePlay: () => (get().playing ? get().pause() : get().play()),
   setSpeed: (speed) => set({ speed }),
 

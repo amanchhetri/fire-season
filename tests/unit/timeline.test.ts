@@ -1,5 +1,5 @@
 import { slotsInYear } from '../../src/data/time';
-import { axisDate, clampWindow, makeAxis, rebase, slotRanges, step, type TimeMode } from '../../src/state/timeline';
+import { axisDate, clampWindow, inMonsoon, makeAxis, rebase, slotRanges, step, type TimeMode } from '../../src/state/timeline';
 
 const win = (startDay: number, lengthDays: number): TimeMode => ({ mode: 'window', startDay, lengthDays });
 
@@ -117,5 +117,16 @@ describe('axisDate', () => {
     expect(axisDate(axis, 366 + 59.7)).toEqual({ year: 2024, month: 2, day: 29 });
     expect(axisDate(axis, 10_000)).toEqual({ year: 2024, month: 12, day: 31 });
     expect(axisDate(makeAxis([]), 3)).toBeNull();
+  });
+});
+
+describe('inMonsoon', () => {
+  const axis = makeAxis([2023, 2024]);
+  it('is true when the middle of the window is in June to September', () => {
+    expect(inMonsoon(axis, win(365 + 181, 14))).toBe(true); // early July 2024
+    expect(inMonsoon(axis, win(365 + 60, 14))).toBe(false); // March 2024
+    expect(inMonsoon(axis, win(148, 14))).toBe(true); // starts 29 May 2023, middle day 5 June
+    expect(inMonsoon(axis, win(140, 14))).toBe(false); // starts 21 May, middle day 28 May
+    expect(inMonsoon(axis, { mode: 'all' })).toBe(false);
   });
 });

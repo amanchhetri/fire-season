@@ -47,7 +47,7 @@ export default function App() {
           </div>
           <div id="controls-sheet" className="sheet" data-open={sheetOpen}>
             <div className="sheet-stories">
-              <Stories />
+              <Stories onPick={() => setSheetOpen(false)} />
             </div>
             <div className="sheet-side">
               <Filters />

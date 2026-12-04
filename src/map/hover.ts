@@ -3,7 +3,7 @@ import type { YearBuffers } from '../data/decode';
 import { dayIndexToDate, SLOT_MINUTES, slotToDayIndex } from '../data/time';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TYPES = ['Vegetation fire', 'Active volcano', 'Static land source (industry)', 'Offshore'];
+const TYPES = ['Presumed vegetation fire', 'Active volcano', 'Static land source (industry)', 'Offshore'];
 const CONFIDENCE = ['Low', 'Nominal', 'High'];
 
 const hhmm = (minutes: number) =>

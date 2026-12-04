@@ -90,3 +90,13 @@ export function axisDate(axis: Axis, day: number): { year: number; month: number
   }
   return null;
 }
+
+/**
+ * True when the window's middle day falls in June to September, when monsoon
+ * cloud hides most burning from the satellite.
+ */
+export function inMonsoon(axis: Axis, mode: TimeMode): boolean {
+  if (mode.mode !== 'window') return false;
+  const d = axisDate(axis, mode.startDay + mode.lengthDays / 2);
+  return d !== null && d.month >= 6 && d.month <= 9;
+}

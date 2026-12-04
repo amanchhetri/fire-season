@@ -6,13 +6,14 @@ export type Story = {
   id: 'stubble' | 'spring' | 'industry' | 'everything';
   label: string;
   blurb: string;
-  view: { longitude: number; latitude: number; zoom: number };
+  /** A fixed camera, or 'country' to fit India's bounds to whatever the screen is. */
+  view: CameraView;
   /** Inclusive [month, day] dates within one calendar year. */
   season?: { from: [number, number]; to: [number, number] };
   filters: Partial<Filters>;
 };
 
-const COUNTRY_VIEW = { longitude: 82.8, latitude: 22.6, zoom: 4.2 };
+export type CameraView = { longitude: number; latitude: number; zoom: number } | 'country';
 
 export const STORIES: Story[] = [
   {
@@ -35,14 +36,14 @@ export const STORIES: Story[] = [
     id: 'industry',
     label: 'Industry at night',
     blurb: 'Static sources such as flares and furnaces, night passes only',
-    view: COUNTRY_VIEW,
+    view: 'country',
     filters: { showVegetation: false, showDay: false },
   },
   {
     id: 'everything',
     label: 'Everything',
     blurb: 'The whole country, every loaded year',
-    view: COUNTRY_VIEW,
+    view: 'country',
     filters: {},
   },
 ];

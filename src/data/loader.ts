@@ -106,7 +106,7 @@ export function httpFetchBin(base: string) {
   };
 }
 
-/** Decodes in one shared web worker; buffers move by transfer, not copy. */
+/** Decodes in one shared web worker, recreated after it errors; buffers move by transfer, not copy. */
 export function workerDecoder() {
   let worker: Worker | null = null;
   let nextId = 1;
@@ -126,8 +126,13 @@ export function workerDecoder() {
       }
     };
     worker.onerror = (e) => {
-      for (const p of pending.values()) p.reject(new Error(e.message || 'Decoder failed.'));
+      // The worker may be dead. Fail what it held (those years show Retry) and
+      // start a fresh worker for the next decode instead of posting into a corpse.
+      e.preventDefault?.();
+      for (const p of pending.values()) p.reject(new Error(e.message || 'The decoder stopped. Try again.'));
       pending.clear();
+      worker?.terminate();
+      worker = null;
     };
     return worker;
   };

@@ -424,6 +424,17 @@ legend {
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
+.monsoon-note {
+  margin-left: 12px;
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font: 600 12px/1.4 var(--text);
+  letter-spacing: 0;
+  color: var(--ink);
+  vertical-align: 3px;
+  white-space: nowrap;
+}
 .track {
   position: relative;
   height: 72px;
@@ -683,6 +694,10 @@ legend {
   }
   .timeline {
     padding: 8px 12px 6px;
+  }
+  .monsoon-note {
+    display: inline-block;
+    margin: 4px 0 0;
   }
   .window-label {
     font-size: 16px;
