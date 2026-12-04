@@ -1,0 +1,118 @@
+import { DataFilterExtension } from '@deck.gl/extensions';
+import type { YearBuffers } from '../data/decode';
+import { activeCategories, type Filters } from '../state/filters';
+
+/** Slot range to draw for one year, or null if the year is entirely outside the timeline window. */
+export type YearSlotRange = [number, number] | null;
+
+/**
+ * DataFilterExtension maps category values to bits in the order it first sees
+ * them in `filterCategories`. Our categories arrive as a binary attribute of
+ * raw values 0-3, which the shader uses as bit indices directly, so the map
+ * must be the identity or toggling filters hides the wrong points.
+ */
+export class FireFilterExtension extends DataFilterExtension {
+  static extensionName = 'FireFilterExtension';
+  _getCategoryKey(category: number): number {
+    return category;
+  }
+}
+
+const FILTER = new FireFilterExtension({ filterSize: 2, categorySize: 1 });
+export const EXTENSIONS = [FILTER];
+
+/**
+ * Ember ramp over the intensity byte. Low bytes (about 1 MW sits at byte 21)
+ * stay a visible deep red; high bytes go pale gold instead of white, so the
+ * additive blend glows in dense areas without flattening to a blob.
+ */
+const STOPS: Array<[number, [number, number, number, number]]> = [
+  [0, [170, 34, 18, 90]],
+  [40, [210, 56, 20, 105]],
+  [110, [245, 110, 28, 130]],
+  [180, [255, 170, 60, 160]],
+  [255, [255, 228, 160, 200]],
+];
+
+export function rampColor(byte: number): [number, number, number, number] {
+  for (let i = 1; i < STOPS.length; i++) {
+    const [b1, c1] = STOPS[i];
+    if (byte <= b1) {
+      const [b0, c0] = STOPS[i - 1];
+      const t = (byte - b0) / (b1 - b0);
+      return c0.map((v, k) => Math.round(v + (c1[k] - v) * t)) as [number, number, number, number];
+    }
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+
+const LUT = (() => {
+  const lut = new Uint8Array(256 * 4);
+  for (let b = 0; b < 256; b++) lut.set(rampColor(b), b * 4);
+  return lut;
+})();
+
+type BinaryData = {
+  length: number;
+  attributes: Record<string, { value: ArrayBufferView; size: number; type?: string; normalized?: boolean }>;
+};
+
+/** One data object per year, built once; filter changes never rebuild arrays. */
+const dataCache = new WeakMap<YearBuffers, BinaryData>();
+
+function dataFor(buffers: YearBuffers): BinaryData {
+  let data = dataCache.get(buffers);
+  if (data) return data;
+  const colors = new Uint8Array(buffers.length * 4);
+  for (let i = 0; i < buffers.length; i++) {
+    const b = buffers.filterValues[2 * i + 1];
+    colors.set(LUT.subarray(b * 4, b * 4 + 4), i * 4);
+  }
+  data = {
+    length: buffers.length,
+    attributes: {
+      getPosition: { value: buffers.positions, size: 2 },
+      getFilterValue: { value: buffers.filterValues, size: 2 },
+      getFilterCategory: { value: buffers.categories, size: 1, type: 'uint8' },
+      getFillColor: { value: colors, size: 4, type: 'unorm8', normalized: true },
+    },
+  };
+  dataCache.set(buffers, data);
+  return data;
+}
+
+const ADDITIVE = {
+  blendColorOperation: 'add',
+  blendColorSrcFactor: 'src-alpha', // deck GLSL output is not premultiplied
+  blendColorDstFactor: 'one',
+  blendAlphaOperation: 'add',
+  blendAlphaSrcFactor: 'one',
+  blendAlphaDstFactor: 'one-minus-src-alpha',
+  depthWriteEnabled: false,
+  depthCompare: 'always',
+} as const;
+
+/** Props for one year's ScatterplotLayer. */
+export function fireLayerProps(buffers: YearBuffers, slotRange: YearSlotRange, filters: Filters): object {
+  const categories = activeCategories(filters);
+  return {
+    id: `fires-${buffers.year}`,
+    data: dataFor(buffers),
+    extensions: EXTENSIONS,
+    filterRange: [slotRange ?? [-1, -1], filters.intensity],
+    filterCategories: categories,
+    visible: slotRange !== null && categories.length > 0,
+    radiusUnits: 'pixels',
+    getRadius: 1,
+    radiusMinPixels: 1,
+    stroked: false,
+    filled: true,
+    pickable: true,
+    parameters: ADDITIVE,
+  };
+}
+
+/** Point radius in pixels for a map zoom: 1 px across the country, growing gently when zoomed in. */
+export function radiusForZoom(zoom: number): number {
+  return Math.min(6, Math.max(1, 1.1 * 1.4 ** (zoom - 5)));
+}
