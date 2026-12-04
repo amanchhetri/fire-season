@@ -1,3 +1,4 @@
+import { LayerExtension } from '@deck.gl/core';
 import { DataFilterExtension } from '@deck.gl/extensions';
 import type { YearBuffers } from '../data/decode';
 import { activeCategories, type Filters } from '../state/filters';
@@ -18,22 +19,46 @@ export class FireFilterExtension extends DataFilterExtension {
   }
 }
 
+/**
+ * Smallest alpha any drawn point gets, after the density opacity. It keeps a
+ * lone 1 MW detection visible however many points are loaded: about +33 on
+ * the red channel over the near-black map. Blue is zero in the low and middle
+ * of the ramp, so even this floor stacked hundreds deep climbs to gold, not white.
+ */
+export const MIN_POINT_ALPHA = 0.15;
+
+/** Applies MIN_POINT_ALPHA in the vertex shader, after deck multiplies in the layer opacity. */
+export class AlphaFloorExtension extends LayerExtension {
+  static extensionName = 'AlphaFloorExtension';
+  getShaders() {
+    return {
+      inject: {
+        'vs:DECKGL_FILTER_COLOR': `color.a = max(color.a, ${MIN_POINT_ALPHA.toFixed(3)});`,
+      },
+    };
+  }
+}
+
 const FILTER = new FireFilterExtension({ filterSize: 2, categorySize: 1 });
-export const EXTENSIONS = [FILTER];
+export const EXTENSIONS = [FILTER, new AlphaFloorExtension()];
+
+/** What one point adds under the additive blend: ramp alpha times layer opacity, floored as in the shader. */
+export function effectiveAlpha(byte: number, opacity: number): number {
+  return Math.max((rampColor(byte)[3] / 255) * opacity, MIN_POINT_ALPHA);
+}
 
 /**
  * Ember ramp over the intensity byte. Low bytes (about 1 MW sits at byte 21)
- * stay a visible deep red on their own. Blue is kept near zero below the top
- * stop, so where thousands of points stack under the additive blend the sum
- * climbs red, orange, gold and only reaches white in the very hottest
- * clusters, instead of flattening the country into a white blob.
+ * stay a visible deep red on their own. Blue is zero up to byte 180 and low
+ * until the top stop, so where hundreds of points stack under the additive
+ * blend the sum climbs red, orange, gold instead of burning to white.
  */
 const STOPS: Array<[number, [number, number, number, number]]> = [
-  [0, [210, 26, 4, 80]],
-  [40, [230, 38, 6, 88]],
-  [110, [248, 70, 10, 104]],
-  [180, [255, 118, 24, 132]],
-  [255, [255, 180, 80, 170]],
+  [0, [210, 10, 0, 80]],
+  [40, [230, 18, 0, 88]],
+  [110, [248, 70, 0, 104]],
+  [180, [255, 118, 0, 132]],
+  [255, [255, 180, 40, 170]],
 ];
 
 export function rampColor(byte: number): [number, number, number, number] {

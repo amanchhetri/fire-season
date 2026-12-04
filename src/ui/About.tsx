@@ -28,8 +28,12 @@ export default function About({ open, onClose }: Props) {
       aria-labelledby="about-title"
       onClose={onClose}
       onClick={(e) => {
-        // A click on the backdrop lands on the dialog element itself.
-        if (e.target === e.currentTarget) onClose();
+        // A backdrop click lands on the dialog element but outside its box. Clicks inside the box,
+        // including on a scrollbar or padding, keep it open.
+        if (e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!inside) onClose();
       }}
     >
       <div className="about-body">

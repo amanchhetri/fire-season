@@ -497,6 +497,7 @@ legend {
 .about {
   width: min(620px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
+  overflow: hidden;
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
@@ -507,7 +508,11 @@ legend {
   background: rgba(2, 3, 6, 0.72);
 }
 .about-body {
+  max-height: calc(100dvh - 50px);
+  overflow: auto;
   padding: 26px 30px 30px;
+}
+.about-body > * {
   max-width: 68ch;
 }
 .about-head {

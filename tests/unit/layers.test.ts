@@ -1,5 +1,6 @@
+import { encodeIntensity } from '../../src/data/codec';
 import type { YearBuffers } from '../../src/data/decode';
-import { FireFilterExtension, fireLayerProps, opacityFor, rampColor } from '../../src/map/layers';
+import { effectiveAlpha, FireFilterExtension, fireLayerProps, MIN_POINT_ALPHA, opacityFor, rampColor } from '../../src/map/layers';
 import { activeCategories, DEFAULT_FILTERS, type Filters } from '../../src/state/filters';
 
 const buffers: YearBuffers = {
@@ -70,11 +71,19 @@ describe('FireFilterExtension', () => {
 });
 
 describe('ember ramp and density opacity', () => {
-  it('keeps blue low so stacked points glow orange rather than white', () => {
-    for (const b of [0, 21, 110, 180]) {
-      const [r, , bl] = rampColor(b);
-      expect(bl).toBeLessThan(r / 8);
+  it('has no blue up to byte 180, so stacked points climb to gold rather than white', () => {
+    for (let b = 0; b <= 180; b++) expect(rampColor(b)[2]).toBe(0);
+  });
+
+  it('keeps a lone 1 MW detection visible at country scale, even with every year loaded', () => {
+    const ONE_MW = encodeIntensity(1);
+    const red = rampColor(ONE_MW)[0];
+    const COUNTRY_ZOOM = 4.4; // the opening camera at 1440 by 900
+    for (const shown of [1_198_621, 8_222_840]) {
+      // At least +30 on the red channel over the #05070c map background.
+      expect(effectiveAlpha(ONE_MW, opacityFor(COUNTRY_ZOOM, shown)) * red).toBeGreaterThanOrEqual(30);
     }
+    expect(effectiveAlpha(ONE_MW, 0.04)).toBe(MIN_POINT_ALPHA);
   });
 
   it('draws sparse views at full strength and dense ones fainter', () => {
